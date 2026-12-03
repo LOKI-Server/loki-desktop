@@ -27,12 +27,10 @@ package("skald-vcs")
     if sdk then
         set_sourcedir(path.absolute(sdk))
     else
-    add_urls("https://github.com/LOKI-Server/skald-vcs/releases/download/v$(version)/skald-vcs-$(version)-x86_64-pc-windows-msvc.zip")
-    -- Replace with the SHA-256 of the published archive once Skald 0.3.0 is
-    -- released; until then build with SKALD_VCS_SDK.
-    add_versions("0.3.0", "0000000000000000000000000000000000000000000000000000000000000000")
-    add_versions("0.2.0", "c30c701f93769d7c761f03228699a34b4f979791954f3dfce91fa849121e8dc6")
-    add_versions("0.1.0", "7cd220c5ee8b9f253a540202c41c2357bf18b4b83759d0856bb23a36e1a62de6")
+        add_urls("https://github.com/LOKI-Server/skald-vcs/releases/download/v$(version)/skald-vcs-$(version)-x86_64-pc-windows-msvc.zip")
+        add_versions("0.3.0", "36ebd272f0f53e45f71b764993528bb25c4d1ba7c2e0d57368fef3cd3cba4edb")
+        add_versions("0.2.0", "c30c701f93769d7c761f03228699a34b4f979791954f3dfce91fa849121e8dc6")
+        add_versions("0.1.0", "7cd220c5ee8b9f253a540202c41c2357bf18b4b83759d0856bb23a36e1a62de6")
     end
     add_links("skald_vcs")
     on_install("windows", function (package)
