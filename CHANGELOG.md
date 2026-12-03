@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+- Show a repository's **protected files**: credentials and other files it keeps
+  outside its history. They arrive with Fetch and Pull, Push publishes changes
+  to them, and switching branches leaves them alone. **More → Protected files…**
+  lists them and their state. They are never staged or committed, so they only
+  appear under **Working changes** when one is not synchronized.
+- A protected file whose state is **unavailable** means this account has no
+  Secret Access for that repository. Its owner grants that in the LOKI
+  dashboard.
+- Requires the Skald 0.3.0 SDK. Repository secrets need LOKI 0.13.0 or later.
+
 ## 0.6.0
 
 - Never treat a missing or unreadable local folder as empty. If the folder or

@@ -451,9 +451,20 @@ RepositoryStatus repository_status(const fs::path& folder, const std::string& re
         output << "working  " << change.get<std::string>() << "  " << path << '\n';
     }
     result.conflicts = info.at("conflicts").get<std::vector<std::string>>();
+    // Secrets are not working files. An older SDK does not report them at all.
+    bool secrets_pending = false;
+    if (info.contains("secrets")) {
+        for (const auto& [path, state] : info.at("secrets").items()) {
+            result.secrets.push_back({path, state.get<std::string>()});
+            if (result.secrets.back().state == "synced") continue;
+            secrets_pending = true;
+            output << "secret   " << result.secrets.back().state << "  " << path << '\n';
+        }
+    }
     if (result.merging) output << "Merge in progress. Stage each resolution and commit the merge.\n";
     for (const auto& path : result.conflicts) output << "conflict " << path << '\n';
-    if (!result.merging && result.staged.empty() && result.unstaged.empty() && result.conflicts.empty())
+    if (!result.merging && result.staged.empty() && result.unstaged.empty() &&
+        result.conflicts.empty() && !secrets_pending)
         output << "Working copy is clean.\n";
     result.changes = output.str();
 

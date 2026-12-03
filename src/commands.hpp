@@ -22,11 +22,19 @@ struct RepositoryBranch {
     std::string name;
     std::optional<std::string> revision;
 };
+/// A protected file stored outside the repository's history. `state` is one of
+/// synced, modified, new, missing, conflict, blocked, or unavailable; the last
+/// means this account has no Secret Access on the remote.
+struct SecretFile {
+    std::string path, state;
+};
 struct RepositoryStatus {
     std::optional<std::string> current_branch;
     std::optional<std::string> revision;
     std::vector<RepositoryBranch> branches, remote_branches;
     std::vector<std::string> staged, unstaged, conflicts;
+    /// Protected paths. They are never staged, unstaged or committed.
+    std::vector<SecretFile> secrets;
     BranchSync sync = BranchSync::Unknown;
     bool merging = false;
     std::string changes;

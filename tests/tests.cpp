@@ -627,6 +627,48 @@ static void repository_listings() {
     CHECK(now.transfers_waiting == 1);
 }
 
+static void skald_protected_files() {
+    const auto directory = scratch("skald-secrets");
+    const auto folder = directory / "worktree";
+    SkaldRepo* repo = nullptr;
+    if (skald_init(path_utf8(folder).c_str(), &repo) != SKALD_OK)
+        throw std::runtime_error(skald_last_error());
+    skald_repo_free(repo);
+    write(folder / "readme.txt", "first");
+    commit_repository_changes(folder, "Add readme", "Desktop Tester");
+
+    // A working copy learns its protected paths from its remote. Record them
+    // directly so the working-tree behaviour can be checked without a server.
+    const auto metadata = folder / ".skald" / "state.json";
+    auto state = nlohmann::json::parse(read(metadata));
+    state["secret_view"] = nlohmann::json{{"rules", "Config\n.env\n"}, {"generation", 1}};
+    write(metadata, state.dump());
+    write(folder / "Config" / "service.json", "{}");
+    write(folder / ".env", "TOKEN=1");
+    write(folder / ".skaldsecrets", "Config\n.env\n");
+
+    auto status = repository_status(folder);
+    CHECK(status.secrets.size() == 2);
+    CHECK(std::ranges::all_of(status.secrets, [](const SecretFile& s) { return s.state == "new"; }));
+    CHECK(status.changes.find("secret   new  .env") != std::string::npos);
+    CHECK(status.changes.find("working") == std::string::npos);
+    CHECK(status.changes.find("Working copy is clean.") == std::string::npos);
+    CHECK(status.staged.empty() && status.unstaged.empty());
+
+    // Committing everything leaves them alone, and so does switching branches.
+    try { commit_repository_changes(folder, "Nothing to commit", "Desktop Tester"); CHECK(false); }
+    catch (const std::runtime_error&) {}
+    create_repository_branch(folder, "feature");
+    switch_repository_branch(folder, "feature");
+    write(folder / "readme.txt", "second");
+    commit_repository_changes(folder, "Change readme", "Desktop Tester");
+    switch_repository_branch(folder, "main");
+    CHECK(read(folder / ".env") == "TOKEN=1");
+    CHECK(read(folder / "Config" / "service.json") == "{}");
+    CHECK(repository_status(folder).secrets.size() == 2);
+    fs::remove_all(directory);
+}
+
 int main() try {
     client_update_metadata();
     repository_listings();
@@ -634,6 +676,7 @@ int main() try {
     skald_working_copy();
     link_plain_repository_folder();
     skald_repository_workflows();
+    skald_protected_files();
 #endif
     hashing();
     deletion_guard();

@@ -326,6 +326,8 @@ private:
         wxMenu menu;
         MenuAction(menu, wxS("Unstage files…"), [this] { StageFiles(false); }, !state.merging && !state.staged.empty());
         MenuAction(menu, wxS("Commit all changes…"), [this] { Commit(true); }, CanCommitAll());
+        menu.AppendSeparator();
+        MenuAction(menu, wxS("Protected files…"), [this] { Secrets(); });
         if (state.merging) {
             menu.AppendSeparator();
             MenuAction(menu, wxS("Abort merge…"), [this] { AbortMerge(); });
@@ -623,6 +625,25 @@ private:
                           [folder = folder_, selected = std::move(selected), stage] {
             stage_repository_paths(folder, selected, stage);
         });
+    }
+
+    /// Protected files, their state, and why they are not working changes.
+    void Secrets() {
+        if (!working_status_) return;
+        std::ostringstream text;
+        if (working_status_->secrets.empty()) {
+            text << "No protected files.\n\n"
+                    "A repository names them in .skaldsecrets and stores their contents outside\n"
+                    "its history. The repository owner decides who receives them.\n";
+        } else {
+            for (const auto& secret : working_status_->secrets)
+                text << secret.state << std::string(12 - std::min<size_t>(11, secret.state.size()), ' ')
+                     << secret.path << '\n';
+            text << "\nProtected files arrive with Fetch and Pull, and Push publishes changes to\n"
+                    "them. They stay as they are when you switch branches, and are never staged\n"
+                    "or committed. \"unavailable\" means this account has no Secret Access here.\n";
+        }
+        inspect_repository_text(this, "Protected files", {{"Secrets", text.str()}});
     }
 
     void WorkingDiff() {

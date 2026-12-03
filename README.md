@@ -17,9 +17,11 @@ Skald working-copy operations use the published Windows x64 SDK.
 ## Skald repositories
 
 The Windows x64 ZIP bundles the
-[Skald 0.2.0 Windows C SDK runtime](https://github.com/LOKI-Server/skald-vcs/releases/tag/v0.2.0).
-Xmake downloads the pinned SDK during configuration. Repository operations
-require a Loki server with Skald hosting (0.8.0).
+[Skald 0.3.0 Windows C SDK runtime](https://github.com/LOKI-Server/skald-vcs/releases/tag/v0.3.0).
+Xmake downloads the pinned SDK during configuration. To build against an SDK
+that is not published yet, set `SKALD_VCS_SDK` to an unpacked release directory.
+Repository operations require a Loki server with Skald hosting (0.8.0), and
+protected files require one with repository secrets (0.13.0).
 
 Open **Repositories** to create, clone, or link a Skald working copy. The page
 shows the current branch and changes and supports committing, fetching, pulling,
@@ -41,6 +43,16 @@ the same name at the last sync. Use **Fetch** to refresh it, then open
 Under **Working changes**, use **Diff…** to review staged and unstaged changes.
 **Stage…** lets you choose individual files, and **Commit staged…** commits the
 staged changes. Use **More** to unstage files or commit the entire working copy.
+
+**More → Protected files…** lists the repository's protected files and their
+state. These are credentials and other files a repository keeps outside its
+history: the server names them in `.skaldsecrets` and stores their contents
+separately. They arrive with **Fetch** and **Pull**, **Push** publishes changes
+to them, and they stay as they are when you switch branches. They are never
+staged or committed, so they do not appear under **Working changes** except as a
+`secret` line when one is not synchronized. A state of `unavailable` means this
+account has no Secret Access for the repository; its owner grants that in the
+LOKI dashboard under **Repository → Settings → Secrets**.
 
 **History…** shows the 100 most recent reachable commits and the files each
 commit changed. **Compare branches…** compares the current revision with a
