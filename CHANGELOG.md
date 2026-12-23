@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- Add the **Key vault** page for passwords, access tokens and key files: add,
+  search, copy, view and edit entries, and attach files such as a keystore. It
+  asks for your LOKI password once per device. Requires LOKI 0.14.0 or later.
+- **View** now switches pages with Ctrl+1 to Ctrl+4.
+- Fix the sidebar showing the wrong icon for the selected page.
+
 ## 0.7.0
 
 - Show a repository's **protected files**: credentials and other files it keeps

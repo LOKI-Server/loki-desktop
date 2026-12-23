@@ -5,7 +5,7 @@
 --   xmake test            # engine and hashing tests
 
 set_project("loki-sync")
-set_version("0.7.0")
+set_version("0.8.0")
 set_xmakever("2.9.0")
 set_languages("c++20")
 add_rules("mode.debug", "mode.release")
@@ -62,7 +62,7 @@ end
 target("loki-core")
     set_kind("static")
     add_files("src/api.cpp", "src/files_api.cpp", "src/engine.cpp", "src/index.cpp", "src/sha256.cpp", "src/store.cpp",
-              "src/management_api.cpp", "src/client_update.cpp", "src/desktop.cpp", "src/commands.cpp", "src/file_downloads.cpp")
+              "src/management_api.cpp", "src/vault_api.cpp", "src/client_update.cpp", "src/desktop.cpp", "src/commands.cpp", "src/file_downloads.cpp")
     add_includedirs("src", {public = true})
     add_packages("libcurl", "nlohmann_json", {public = true})
     if skald_supported then
@@ -88,7 +88,7 @@ target("loki-sync")
     on_load(function (target)
         target:add("defines", 'LOKI_CLIENT_VERSION="' .. target:version() .. '"')
     end)
-    add_files("src/app.cpp", "src/main_frame.cpp", "src/files_dialog.cpp", "src/workspace_pages.cpp", "src/ui.cpp")
+    add_files("src/app.cpp", "src/main_frame.cpp", "src/files_dialog.cpp", "src/workspace_pages.cpp", "src/vault_page.cpp", "src/ui.cpp")
     add_packages("wxwidgets")
     if is_plat("windows") then
         add_rules("win.sdk.application")

@@ -108,6 +108,7 @@ public:
 private:
     friend class FilesApi;
     friend class ManagementApi;
+    friend class VaultApi;
     struct Response {
         long status = 0;
         std::string body;

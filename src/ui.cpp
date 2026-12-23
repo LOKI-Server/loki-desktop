@@ -12,11 +12,14 @@ namespace {
 
 const wxColour kAccent(125, 231, 167);
 const wxColour kLogoGreen(28, 122, 72);
+// One sidebar icon per page.
+constexpr int kIcons = 4;
 
 // Sidebar icons from LOKI's web dashboard (static/lib/icons.js), stroked on a 24px grid.
 const char* const kSyncIcon = "M4 10a8 8 0 0 1 14.5-4.5L20 7M20 3v4h-4M20 14a8 8 0 0 1-14.5 4.5L4 17M4 21v-4h4M9 12l2 2 4-4";
 const char* const kFolderIcon = "M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z";
 const char* const kRepoIcon = "M5 4a2 2 0 0 1 2-2h12v16H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 2h12v-4M9 6h6";
+const char* const kKeyIcon = "M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM10.8 12.2 20 3M17 6l3 3M14.5 8.5l2 2";
 
 /** A dashboard icon drawn in `colour`, `size` pixels square, inside a `width` by `height` transparent cell. */
 wxBitmap stroke_icon(const char* path, const wxColour& colour, int size, int width, int height) {
@@ -169,13 +172,13 @@ Sidebar::Sidebar(wxWindow* parent, std::vector<wxString> pages) : wxPanel(parent
     nav_->SetBackgroundColour(background);
     nav_->SetFont(nav_->GetFont().Scaled(1.05f));
     // Grey like the dashboard's sidebar, and green for the open page.
-    const char* const icons[] = {kSyncIcon, kFolderIcon, kRepoIcon};
+    const char* const icons[kIcons] = {kSyncIcon, kFolderIcon, kRepoIcon, kKeyIcon};
     const int size = FromDIP(18), width = FromDIP(30), height = FromDIP(36);
     images_ = std::make_unique<wxImageList>(width, height, false);
     for (const auto& colour : {wxColour(95, 122, 105), kLogoGreen})
         for (const auto* icon : icons) images_->Add(stroke_icon(icon, colour, size, width, height));
     nav_->SetImageList(images_.get(), wxIMAGE_LIST_SMALL);
-    for (size_t i = 0; i < pages.size(); ++i) nav_->InsertItem(long(i), pages[i], int(i % std::size(icons)));
+    for (size_t i = 0; i < pages.size(); ++i) nav_->InsertItem(long(i), pages[i], int(i % kIcons));
     // List view lays items out in columns; one column as wide as the list keeps them in a single stack.
     nav_->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
         e.Skip();
@@ -228,8 +231,8 @@ void Sidebar::Select(int index) { Select(index, false); }
 void Sidebar::Select(int index, bool force) {
     if (index < 0 || index >= nav_->GetItemCount() || (index == selected_ && !force)) return;
     // Only the open page's icon is green.
-    if (selected_ >= 0) nav_->SetItemImage(selected_, selected_ % 4);
-    nav_->SetItemImage(index, index % 4 + 4);
+    if (selected_ >= 0) nav_->SetItemImage(selected_, selected_ % kIcons);
+    nav_->SetItemImage(index, index % kIcons + kIcons);
     selected_ = index;
     quiet_ = true;
     nav_->Select(index);

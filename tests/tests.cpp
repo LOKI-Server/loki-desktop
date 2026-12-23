@@ -1,4 +1,4 @@
-// Engine and hashing tests. The two-device test runs against a real LOKI server
+// Engine and hashing tests. The two-device and key vault tests run against a real LOKI server
 // when LOKI_TEST_SERVER, LOKI_TEST_USER, and LOKI_TEST_PASSWORD are set.
 #include <algorithm>
 #include <chrono>
@@ -16,6 +16,7 @@
 #include "file_downloads.hpp"
 #include "commands.hpp"
 #include "client_update.hpp"
+#include "vault_api.hpp"
 #include <nlohmann/json.hpp>
 #ifdef LOKI_HAS_SKALD
 #include <skald_vcs.h>
@@ -246,6 +247,47 @@ static void shared_files(const std::string& server) {
     try { api.entries("archive","forbidden"); CHECK(false); }
     catch (const ApiError& e) { CHECK(e.status==403 && e.code=="forbidden"); }
     api.sign_out();
+    fs::remove_all(dir);
+}
+
+/** The key vault against a live server: locked at first, then entries and files round-trip. */
+static void key_vault(const std::string& server, const std::string& user, const std::string& password) {
+    try { VaultApi("http://loki.example", ""); CHECK(false); }
+    catch (const std::runtime_error&) {}  // Never over plain HTTP to another computer.
+    const auto session = Api(server).login(user, password, "", "Vault test", "test");
+    VaultApi vault(server, session.token);
+    vault.discover();
+    try { vault.entries(); CHECK(false); } catch (const ApiError& e) { CHECK(e.code == "vault_locked"); }
+    try { vault.unlock("not the password", ""); CHECK(false); } catch (const ApiError& e) { CHECK(e.status == 400); }
+    vault.unlock(password, "");
+
+    const auto dir = fs::temp_directory_path() / ("loki-vault-" + std::to_string(std::random_device{}()));
+    fs::create_directories(dir);
+    const auto keystore = dir / path_from_utf8("cl\xC3\xA9 & store.jks");
+    const std::string bytes("\0\xFFkey\r\n", 7), value = "p\xC3\xA4ss\r\n\"two\"";
+    std::ofstream(keystore, std::ios::binary) << bytes;
+    const auto id = vault.create("Desktop test keystore", value);
+    vault.attach(id, keystore);
+    const auto listed = vault.entries();
+    const auto found = std::ranges::find(listed, id, &VaultEntry::id);
+    CHECK(found != listed.end() && found->value.empty() && found->files.size() == 1);
+    auto entry = vault.entry(id);
+    CHECK(entry.value == value);
+    CHECK(entry.files.at(0).name == path_utf8(keystore.filename()) && entry.files.at(0).size == 7);
+    const auto copy = dir / "copy.jks";
+    vault.download(id, entry.files.at(0).id, copy);
+    CHECK(read_text(copy) == bytes);
+    // A download that fails leaves the existing file alone.
+    try { vault.download(id, "missing", copy); CHECK(false); } catch (const ApiError& e) { CHECK(e.status == 404); }
+    CHECK(read_text(copy) == bytes && !fs::exists(dir / "copy.jks.part"));
+    vault.update(id, "Desktop test renamed", {});
+    CHECK(vault.entry(id).value == value);
+    vault.detach(id, entry.files.at(0).id);
+    CHECK(vault.entry(id).files.empty());
+    vault.remove(id);
+    vault.lock();
+    try { vault.entries(); CHECK(false); } catch (const ApiError& e) { CHECK(e.code == "vault_locked"); }
+    Api(server, session.token).sign_out();
     fs::remove_all(dir);
 }
 
@@ -691,12 +733,13 @@ int main() try {
     if (server && user && password) {
         try {
             two_devices(server, user, password);
+            key_vault(server, user, password);
         } catch (const std::exception& e) {
-            std::cerr << "two-device test failed: " << e.what() << "\n";
+            std::cerr << "live server test failed: " << e.what() << "\n";
             ++failures;
         }
     } else {
-        std::cout << "Skipping the two-device test; set LOKI_TEST_SERVER, LOKI_TEST_USER, and LOKI_TEST_PASSWORD.\n";
+        std::cout << "Skipping the live server tests; set LOKI_TEST_SERVER, LOKI_TEST_USER, and LOKI_TEST_PASSWORD.\n";
     }
     if (failures) {
         std::cerr << failures << " check(s) failed\n";

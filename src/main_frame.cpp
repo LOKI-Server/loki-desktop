@@ -21,6 +21,7 @@
 #include "commands.hpp"
 #include "workspace_pages.hpp"
 #include "files_dialog.hpp"
+#include "vault_page.hpp"
 #include "files_api.hpp"
 
 namespace loki {
@@ -74,7 +75,7 @@ enum Command {
     kCheckUpdates,
     kFirstPage,  // One command per page follows.
 };
-const wxString kPages[] = {"Save sync", "Browse files", "Repositories"};
+const wxString kPages[] = {"Save sync", "Browse files", "Repositories", "Key vault"};
 constexpr int kPageCount = int(std::size(kPages));
 
 class Tray : public wxTaskBarIcon {
@@ -257,7 +258,7 @@ void MainFrame::ShowAbout() {
     wxAboutDialogInfo about;
     about.SetName("LOKI Client");
     about.SetVersion(LOKI_CLIENT_VERSION);
-    about.SetDescription("Save sync, shared files, apps, and Skald repositories from your LOKI server.");
+    about.SetDescription("Save sync, shared files, Skald repositories, and your key vault from your LOKI server.");
     about.SetWebSite("https://github.com/LOKI-Server/loki-desktop");
     about.SetIcon(tree_icon(64));
     wxAboutBox(about, this);
@@ -393,6 +394,7 @@ wxPanel* MainFrame::BuildWorkspace(wxWindow* parent) {
     pages_->AddPage(BuildFolders(pages_), kPages[0]);
     pages_->AddPage(build_file_browser(pages_, store_), kPages[1]);
     pages_->AddPage(build_repository_page(pages_, store_), kPages[2]);
+    pages_->AddPage(build_vault_page(pages_, store_), kPages[3]);
     for (size_t i = 0; i < pages_->GetPageCount(); ++i) pages_->GetPage(i)->SetBackgroundColour(ui::page_background());
     row->Add(pages_, 1, wxEXPAND);
     workspace->SetSizer(row);
@@ -408,6 +410,7 @@ void MainFrame::OpenPage(int index) {
     switch (index) {
         case 1: activate_file_browser(static_cast<wxPanel*>(pages_->GetPage(1))); break;
         case 2: activate_repository_page(static_cast<wxPanel*>(pages_->GetPage(2))); break;
+        case 3: activate_vault_page(static_cast<wxPanel*>(pages_->GetPage(3))); break;
     }
     Layout();
 }
@@ -648,6 +651,7 @@ void MainFrame::ProfileChanged() {
                 list_->DeleteAllItems();
                 activate_file_browser(static_cast<wxPanel*>(pages_->GetPage(1)));
                 activate_repository_page(static_cast<wxPanel*>(pages_->GetPage(2)));
+                activate_vault_page(static_cast<wxPanel*>(pages_->GetPage(3)));
                 discovered_.reset();
                 ShowConnectStep();
                 book_->SetSelection(0);

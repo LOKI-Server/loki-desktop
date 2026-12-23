@@ -1,6 +1,6 @@
 # LOKI Client for desktop
 
-The native desktop client for [LOKI](https://github.com/LOKI-Server/LOKI). Browse files, download and update app builds, work with private Skald repositories, and keep local folders in step with **Save Sync**. Typical uses:
+The native desktop client for [LOKI](https://github.com/LOKI-Server/LOKI). Browse files, download and update app builds, work with private Skald repositories, and copy passwords and tokens from your **Key vault**, and keep local folders in step with **Save Sync**. Typical uses:
 RetroArch or other emulator saves shared with a handheld, or PC game saves
 without cloud sync. Every earlier version stays on your server.
 
@@ -67,6 +67,21 @@ and pushes the current branch.
 
 For an account paired only for Save Sync and shared files, use
 **Account → Reconnect to LOKI** to grant repository access.
+
+## Key vault
+
+Open **Key vault** to keep passwords, access tokens and key files in your LOKI
+account. The first time, enter your LOKI password to open the vault on this
+device. It stays open until you choose **Lock**, sign out, or change your password.
+
+**Add…** takes a name, a value and any files that belong with them, such as a
+keystore. **Copy value** puts the value on the clipboard and keeps it out of
+Windows clipboard history. **Open…** shows an entry to view, edit, or save its
+files. Search matches entry and file names.
+
+The key vault needs LOKI 0.14.0 or later, reached over HTTPS or on this
+computer. The server encrypts values and files with its own key, so whoever runs
+the server could read them.
 
 ## Client updates
 
@@ -196,7 +211,8 @@ xmake run loki-sync-tests
 The hashing and index tests always run. The two-computer test syncs real files
 through a LOKI server, covering conflicts, stashing, deletions, and settling. It
 runs only when `LOKI_TEST_SERVER`, `LOKI_TEST_USER`, and `LOKI_TEST_PASSWORD`
-are set, and it creates a test folder on that server.
+are set, and it creates a test folder on that server. The key vault test runs with the
+same settings.
 
 The shared-session and legacy-login migration checks also run by default. To run the Files API
 transfer checks with a local fixture (Python 3, no external server needed):
